@@ -1,0 +1,138 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Company {
+  id                  String                 @id @default(cuid())
+  name                String
+  slug                String                 @unique
+  createdAt           DateTime               @default(now())
+  users               User[]
+  clients             Client[]
+  tasks               Task[]
+  activity            ActivityLog[]
+  inventoryItems      InventoryItem[]
+  inventoryCategories InventoryCategory[]
+  customFields        InventoryCustomField[]
+}
+
+model User {
+  id               String           @id @default(cuid())
+  email            String           @unique
+  name             String
+  password         String
+  role             String           @default("MEMBER")
+  companyId        String
+  company          Company          @relation(fields: [companyId], references: [id])
+  activity         ActivityLog[]
+  inventoryHistory InventoryHistory[]
+  createdAt        DateTime         @default(now())
+}
+
+model Client {
+  id        String   @id @default(cuid())
+  name      String
+  email     String?
+  phone     String?
+  company   String?
+  notes     String?
+  companyId String
+  workspace Company  @relation(fields: [companyId], references: [id])
+  tasks     Task[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Task {
+  id          String    @id @default(cuid())
+  title       String
+  description String?
+  status      String    @default("TODO")
+  priority    String    @default("MEDIUM")
+  dueDate     DateTime?
+  clientId    String?
+  client      Client?   @relation(fields: [clientId], references: [id])
+  companyId   String
+  workspace   Company   @relation(fields: [companyId], references: [id])
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}
+
+model ActivityLog {
+  id          String   @id @default(cuid())
+  action      String
+  entityType  String
+  entityId    String
+  description String
+  companyId   String
+  workspace   Company  @relation(fields: [companyId], references: [id])
+  userId      String
+  user        User     @relation(fields: [userId], references: [id])
+  createdAt   DateTime @default(now())
+}
+
+model InventoryCategory {
+  id        String          @id @default(cuid())
+  name      String
+  color     String          @default("#6366f1")
+  companyId String
+  workspace Company         @relation(fields: [companyId], references: [id])
+  items     InventoryItem[]
+  createdAt DateTime        @default(now())
+}
+
+model InventoryItem {
+  id           String                 @id @default(cuid())
+  name         String
+  sku          String?
+  description  String?
+  quantity     Int                    @default(0)
+  minQuantity  Int                    @default(0)
+  unit         String                 @default("pcs")
+  price        Float?
+  categoryId   String?
+  category     InventoryCategory?     @relation(fields: [categoryId], references: [id])
+  companyId    String
+  workspace    Company                @relation(fields: [companyId], references: [id])
+  customValues InventoryCustomValue[]
+  history      InventoryHistory[]
+  createdAt    DateTime               @default(now())
+  updatedAt    DateTime               @updatedAt
+}
+
+model InventoryCustomField {
+  id        String                 @id @default(cuid())
+  label     String
+  fieldType String                 @default("text")
+  options   String?
+  required  Boolean                @default(false)
+  companyId String
+  workspace Company                @relation(fields: [companyId], references: [id])
+  values    InventoryCustomValue[]
+  createdAt DateTime               @default(now())
+}
+
+model InventoryCustomValue {
+  id      String               @id @default(cuid())
+  value   String
+  fieldId String
+  field   InventoryCustomField @relation(fields: [fieldId], references: [id], onDelete: Cascade)
+  itemId  String
+  item    InventoryItem        @relation(fields: [itemId], references: [id], onDelete: Cascade)
+}
+
+model InventoryHistory {
+  id        String        @id @default(cuid())
+  itemId    String
+  item      InventoryItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  change    Int
+  reason    String?
+  userId    String
+  user      User          @relation(fields: [userId], references: [id])
+  createdAt DateTime      @default(now())
+}
